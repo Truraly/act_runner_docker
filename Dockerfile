@@ -1,18 +1,18 @@
-### BUILDER STAGE
-#
-#
-FROM golang:1.24-alpine AS builder
+# ### BUILDER STAGE
+# #
+# #
+# FROM golang:1.24-alpine AS builder
 
-# Do not remove `git` here, it is required for getting runner version when executing `make build`
-RUN apk add --no-cache make git
+# # Do not remove `git` here, it is required for getting runner version when executing `make build`
+# RUN apk add --no-cache make git
 
-ARG GOPROXY
-ENV GOPROXY=${GOPROXY:-}
+# ARG GOPROXY
+# ENV GOPROXY=${GOPROXY:-}
 
-COPY . /opt/src/act_runner
-WORKDIR /opt/src/act_runner
+# COPY . /opt/src/act_runner
+# WORKDIR /opt/src/act_runner
 
-RUN make clean && make build
+# RUN make clean && make build
 
 # ### DIND VARIANT
 # #
@@ -45,37 +45,37 @@ RUN make clean && make build
 # ENTRYPOINT ["/sbin/tini","--","run.sh"]
 
 
-### DIND-ROOTLESS VARIANT 用于 build 和push的版本
-#
-#
-FROM docker:28-dind-rootless AS terra-dind-rootless
+# ### DIND-ROOTLESS VARIANT 用于 build 和push的版本
+# #
+# #
+# FROM docker:28-dind-rootless AS terra-dind-rootless
 
-USER root
-RUN apk add --no-cache s6 bash git tzdata nodejs
+# USER root
+# RUN apk add --no-cache s6 bash git tzdata nodejs
 
-COPY --from=builder /opt/src/act_runner/act_runner /usr/local/bin/act_runner
-COPY scripts/run.sh /usr/local/bin/run.sh
-COPY scripts/s6 /etc/s6
+# COPY --from=builder /opt/src/act_runner/act_runner /usr/local/bin/act_runner
+# COPY scripts/run.sh /usr/local/bin/run.sh
+# COPY scripts/s6 /etc/s6
 
-VOLUME /data
+# VOLUME /data
 
-RUN mkdir -p /data && chown -R rootless:rootless /etc/s6 /data
+# RUN mkdir -p /data && chown -R rootless:rootless /etc/s6 /data
 
-ENV DOCKER_HOST=unix:///run/user/1000/docker.sock
+# ENV DOCKER_HOST=unix:///run/user/1000/docker.sock
 
-USER rootless
-ENTRYPOINT ["s6-svscan","/etc/s6"]
+# USER rootless
+# ENTRYPOINT ["s6-svscan","/etc/s6"]
 
 
 
-### 用于部署的版本 直接用 /var/run/docker.sock 访问
-#
-#
-FROM alpine AS terra-dind
-RUN apk add --no-cache tini bash git tzdata docker-cli nodejs
+# ### 用于部署的版本 直接用 /var/run/docker.sock 访问
+# #
+# #
+FROM gitea/act_runner:latest AS basic
+RUN apk add --no-cache docker-cli nodejs
 
-COPY --from=builder /opt/src/act_runner/act_runner /usr/local/bin/act_runner
-COPY scripts/run.sh /usr/local/bin/run.sh
+# COPY --from=builder /opt/src/act_runner/act_runner /usr/local/bin/act_runner
+# COPY scripts/run.sh /usr/local/bin/run.sh
 
 VOLUME /data
 

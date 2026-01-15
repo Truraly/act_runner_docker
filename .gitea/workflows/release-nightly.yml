@@ -9,22 +9,22 @@ on:
     tags:
       - "*"
 
-env:
-  DOCKER_ORG: gitea
-  DOCKER_LATEST: nightly
+# env:
+#   DOCKER_ORG: gitea
+#   DOCKER_LATEST: nightly
 
 jobs:
   release-image:
     runs-on: [deploy,uopve]
-    strategy:
-      matrix:
-        variant:
-          - target: basic
-            tag_suffix: ""
-          - target: dind
-            tag_suffix: "-dind"
-          - target: dind-rootless
-            tag_suffix: "-dind-rootless"
+    # strategy:
+    #   matrix:
+    #     variant:
+    #       - target: basic
+    #         tag_suffix: ""
+    #       - target: dind
+    #         tag_suffix: "-dind"
+    #       - target: dind-rootless
+    #         tag_suffix: "-dind-rootless"
 
     steps:
       - name: Checkout
@@ -33,7 +33,5 @@ jobs:
           fetch-depth: 0 # all history for all branches and tags
       - name: Build and push
         run: |
-          docker build -t 10.7.1.22:5000/act-runner:terra-dind-rootless --target terra-dind-rootless .
-          docker build -t 10.7.1.22:5000/act-runner:terra-dind --target terra-dind .
-          docker push 10.7.1.22:5000/act-runner:terra-dind-rootless
-          docker push 10.7.1.22:5000/act-runner:terra-dind
+          docker build -t 10.7.1.22:5000/act-runner:terra  .
+          docker push 10.7.1.22:5000/act-runner:terra
