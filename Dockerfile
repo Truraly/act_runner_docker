@@ -72,7 +72,7 @@
 # #
 # #
 FROM gitea/act_runner:latest AS basic
-RUN apk add --no-cache docker-cli nodejs
+RUN apk add --no-cache docker-cli nodejs openssh
 
 # COPY --from=builder /opt/src/act_runner/act_runner /usr/local/bin/act_runner
 # COPY scripts/run.sh /usr/local/bin/run.sh
