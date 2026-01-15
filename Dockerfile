@@ -14,28 +14,44 @@ WORKDIR /opt/src/act_runner
 
 RUN make clean && make build
 
-### DIND VARIANT
+# ### DIND VARIANT
+# #
+# #
+# FROM docker:28-dind AS dind
+
+# RUN apk add --no-cache s6 bash git tzdata
+
+# COPY --from=builder /opt/src/act_runner/act_runner /usr/local/bin/act_runner
+# COPY scripts/run.sh /usr/local/bin/run.sh
+# COPY scripts/s6 /etc/s6
+
+# VOLUME /data
+
+# ENTRYPOINT ["s6-svscan","/etc/s6"]
+
+
+
+# ### BASIC VARIANT
+# #
+# #
+# FROM alpine AS basic
+# RUN apk add --no-cache tini bash git tzdata
+
+# COPY --from=builder /opt/src/act_runner/act_runner /usr/local/bin/act_runner
+# COPY scripts/run.sh /usr/local/bin/run.sh
+
+# VOLUME /data
+
+# ENTRYPOINT ["/sbin/tini","--","run.sh"]
+
+
+### DIND-ROOTLESS VARIANT 用于 build 和push的版本
 #
 #
-FROM docker:28-dind AS dind
-
-RUN apk add --no-cache s6 bash git tzdata
-
-COPY --from=builder /opt/src/act_runner/act_runner /usr/local/bin/act_runner
-COPY scripts/run.sh /usr/local/bin/run.sh
-COPY scripts/s6 /etc/s6
-
-VOLUME /data
-
-ENTRYPOINT ["s6-svscan","/etc/s6"]
-
-### DIND-ROOTLESS VARIANT
-#
-#
-FROM docker:28-dind-rootless AS dind-rootless
+FROM docker:28-dind-rootless AS terra-dind-rootless
 
 USER root
-RUN apk add --no-cache s6 bash git tzdata
+RUN apk add --no-cache s6 bash git tzdata nodejs
 
 COPY --from=builder /opt/src/act_runner/act_runner /usr/local/bin/act_runner
 COPY scripts/run.sh /usr/local/bin/run.sh
@@ -50,11 +66,13 @@ ENV DOCKER_HOST=unix:///run/user/1000/docker.sock
 USER rootless
 ENTRYPOINT ["s6-svscan","/etc/s6"]
 
-### BASIC VARIANT
+
+
+### 用于部署的版本 直接用 /var/run/docker.sock 访问
 #
 #
-FROM alpine AS basic
-RUN apk add --no-cache tini bash git tzdata
+FROM alpine AS terra-dind
+RUN apk add --no-cache tini bash git tzdata docker-cli nodejs
 
 COPY --from=builder /opt/src/act_runner/act_runner /usr/local/bin/act_runner
 COPY scripts/run.sh /usr/local/bin/run.sh
