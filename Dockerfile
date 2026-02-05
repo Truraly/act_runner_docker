@@ -1,81 +1,29 @@
-# ### BUILDER STAGE
-# #
-# #
-# FROM golang:1.24-alpine AS builder
-
-# # Do not remove `git` here, it is required for getting runner version when executing `make build`
-# RUN apk add --no-cache make git
-
-# ARG GOPROXY
-# ENV GOPROXY=${GOPROXY:-}
-
-# COPY . /opt/src/act_runner
-# WORKDIR /opt/src/act_runner
-
-# RUN make clean && make build
-
-# ### DIND VARIANT
-# #
-# #
-# FROM docker:28-dind AS dind
-
-# RUN apk add --no-cache s6 bash git tzdata
-
-# COPY --from=builder /opt/src/act_runner/act_runner /usr/local/bin/act_runner
-# COPY scripts/run.sh /usr/local/bin/run.sh
-# COPY scripts/s6 /etc/s6
-
-# VOLUME /data
-
-# ENTRYPOINT ["s6-svscan","/etc/s6"]
+# base版本已经拥有  make git tini bash git tzdata
 
 
-
-# ### BASIC VARIANT
-# #
-# #
-# FROM alpine AS basic
-# RUN apk add --no-cache tini bash git tzdata
-
-# COPY --from=builder /opt/src/act_runner/act_runner /usr/local/bin/act_runner
-# COPY scripts/run.sh /usr/local/bin/run.sh
-
-# VOLUME /data
-
-# ENTRYPOINT ["/sbin/tini","--","run.sh"]
-
-
-# ### DIND-ROOTLESS VARIANT 用于 build 和push的版本
-# #
-# #
-# FROM docker:28-dind-rootless AS terra-dind-rootless
-
-# USER root
-# RUN apk add --no-cache s6 bash git tzdata nodejs
-
-# COPY --from=builder /opt/src/act_runner/act_runner /usr/local/bin/act_runner
-# COPY scripts/run.sh /usr/local/bin/run.sh
-# COPY scripts/s6 /etc/s6
-
-# VOLUME /data
-
-# RUN mkdir -p /data && chown -R rootless:rootless /etc/s6 /data
-
-# ENV DOCKER_HOST=unix:///run/user/1000/docker.sock
-
-# USER rootless
-# ENTRYPOINT ["s6-svscan","/etc/s6"]
-
-
-
-# ### 用于部署的版本 直接用 /var/run/docker.sock 访问
-# #
-# #
+# 用于部署的版本 直接用 /var/run/docker.sock 访问
 FROM gitea/act_runner:latest AS basic
-RUN apk add --no-cache docker-cli nodejs
+RUN apk add --no-cache  nodejs
 
-# COPY --from=builder /opt/src/act_runner/act_runner /usr/local/bin/act_runner
-# COPY scripts/run.sh /usr/local/bin/run.sh
+VOLUME /data
+
+ENTRYPOINT ["/sbin/tini","--","run.sh"]
+
+
+FROM basic:latest AS docker
+RUN apk add --no-cache docker-cli
+RUN mkdir -p /opt/docker-compose-plugin
+RUN curl -L https://github.com/docker/compose/releases/download/v2.27.0/docker-compose-linux-x86_64 \
+    -o /opt/docker-compose-plugin/docker-compose 
+RUN chmod +x /opt/docker-compose-plugin/docker-compose
+
+
+VOLUME /data
+
+ENTRYPOINT ["/sbin/tini","--","run.sh"]
+
+FROM basic:latest AS claude
+RUN curl -fsSL https://claude.ai/install.sh | bash
 
 VOLUME /data
 
