@@ -18,6 +18,4 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
       - name: Build and push
-        run: |
-          docker build -t 10.7.1.22:5000/act-runner:terra  .
-          docker push 10.7.1.22:5000/act-runner:terra
+        run: ./buildandpush.sh
