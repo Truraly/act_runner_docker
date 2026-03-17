@@ -8,9 +8,9 @@ on:
       - "main"
     tags:
       - "*"
-
-
-
+env:
+  DOCKER_REGISTRY_ADDRESS: ${{ vars.DOCKER_REGISTRY_ADDRESS }}
+  
 jobs:
   release-image:
     runs-on: [deploy,uopve]
